@@ -1225,6 +1225,9 @@
     "./cli-entry": "./openclaw.mjs"
   },
   "scripts": {
+    "admin:build": "pnpm --filter @openclaw/admin-ui build",
+    "admin:dev": "pnpm --filter @openclaw/admin-ui dev",
+    "admin:start": "pnpm --filter @openclaw/admin-ui start",
     "android:assemble": "cd apps/android && ./gradlew :app:assemblePlayDebug",
     "android:assemble:third-party": "cd apps/android && ./gradlew :app:assembleThirdPartyDebug",
     "android:bundle:release": "bun apps/android/scripts/build-release-aab.ts",
