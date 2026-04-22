@@ -9,6 +9,8 @@ import { AgentsPage } from "@/pages/agents";
 import { AgentNewPage } from "@/pages/agents/new";
 import { AgentDetailPage } from "@/pages/agents/[id]";
 import { SkillsPage } from "@/pages/skills";
+import { PluginsPage } from "@/pages/plugins";
+import { ChannelsPage } from "@/pages/channels";
 import { SettingsPage } from "@/pages/settings";
 
 export default function App() {
@@ -23,8 +25,8 @@ export default function App() {
           <Route path="agents/new" element={<AgentNewPage />} />
           <Route path="agents/:id" element={<AgentDetailPage />} />
           <Route path="skills" element={<SkillsPage />} />
-          <Route path="plugins" element={<ComingSoonPage title="插件" subtitle="浏览 extensions/ 中 100+ 插件，配置启停与参数" phase="P3" />} />
-          <Route path="channels" element={<ComingSoonPage title="通道" subtitle="Discord / Slack / Telegram / WhatsApp 等消息通道管理" phase="P3" />} />
+          <Route path="plugins" element={<PluginsPage />} />
+          <Route path="channels" element={<ChannelsPage />} />
           <Route path="workflows" element={<ComingSoonPage title="编排" subtitle="可视化工作流画布，让多个智能体按顺序协作" phase="P4" />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>

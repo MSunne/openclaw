@@ -3,6 +3,15 @@
 Status snapshot, concrete deliverables, file maps, and acceptance criteria
 for continuing work on `apps/admin-ui/`.
 
+## Where we are (P3a + P3b · Done · 2026-04-22)
+
+- **Channels page (`/channels`)**: read-only view of gateway `channels.status` — one card per configured channel, account rows with connected/running/lastError/healthState. Auto-refreshes every 15s. User's box has 0 configured channels (correctly shows empty state pointing to `/plugins` to enable one).
+- **Plugins page (`/plugins`)**: full catalog of 102 bundled plugins scanned from `extensions/*/openclaw.plugin.json` by BFF, cross-referenced with `config.get → plugins.entries[id].enabled` for real enabled state (56 enabled / 23 channel-providing on this box). Search + category filter (全部/通道/其他) + enabled filter.
+- New BFF routes: `GET /api/channels` (→ `channels.status`), `GET /api/plugins` (filesystem scan + gateway `config.get`). Extensions dir resolved via `OPENCLAW_EXTENSIONS_DIR` env or repo-relative `../../../extensions`.
+- New hooks: `useChannels` (15s polling), `usePlugins`.
+- Server tsconfig lib bumped to ES2023 (matches frontend) for `Array.toSorted` usage.
+- Write paths deferred to P3c (plugin enable/disable via config.patch, channel start/logout) and P3d (per-channel QR login wizard).
+
 ## Where we are (P2c + P2d · Done · 2026-04-22)
 
 - **API key management**: key icon appears on any SkillCard whose status has `primaryEnv`. Opens an `ApiKeyDialog` (Radix Dialog) with masked input + "清除" action. Calls `skills.update` with `{ apiKey }` (empty string clears). Key is never re-displayed after save.
@@ -325,3 +334,72 @@ pnpm admin:dev                       # front + BFF up on :5174 / :8848
 1. Log in (your existing credentials).
 2. Pick P0.5 (gateway pairing wizard) or jump straight to P1 (agent CRUD with dev env vars).
 3. If P1: set `OPENCLAW_GATEWAY_URL` + `OPENCLAW_GATEWAY_TOKEN` in a shell profile or `.env` before starting BFF.
+
+---
+
+## Resume checklist (2026-04-22 sign-off)
+
+**Uncommitted work on disk (P3a + P3b):**
+
+- Modified: `apps/admin-ui/server/index.ts`, `apps/admin-ui/server/tsconfig.json`, `apps/admin-ui/src/app.tsx`, `docs/web/admin-ui-roadmap.md`
+- New: `apps/admin-ui/server/routes/channels.ts`, `apps/admin-ui/server/routes/plugins.ts`, `apps/admin-ui/src/hooks/use-channels.ts`, `apps/admin-ui/src/hooks/use-plugins.ts`, `apps/admin-ui/src/pages/channels/index.tsx`, `apps/admin-ui/src/pages/plugins/index.tsx`
+
+Everything typechecks + lints + the BFF is already serving the two new routes against a live source-repo gateway. It hasn't been committed because the user interrupted to save plan first.
+
+**If user wants to commit the staged P3a+P3b work:**
+
+```bash
+FAST_COMMIT=1 git -c commit.gpgsign=false add \
+  apps/admin-ui/server/index.ts apps/admin-ui/server/tsconfig.json \
+  apps/admin-ui/server/routes/channels.ts apps/admin-ui/server/routes/plugins.ts \
+  apps/admin-ui/src/app.tsx apps/admin-ui/src/hooks/use-channels.ts \
+  apps/admin-ui/src/hooks/use-plugins.ts apps/admin-ui/src/pages/channels/index.tsx \
+  apps/admin-ui/src/pages/plugins/index.tsx docs/web/admin-ui-roadmap.md
+FAST_COMMIT=1 git -c commit.gpgsign=false commit -m "feat(admin-ui): P3a + P3b — channels + plugins pages (read-only)"
+```
+
+**Runtime (may or may not still be alive from the sign-off session):**
+
+- Gateway: `openclaw gateway run --port 18789` (log: `/tmp/openclaw-dev-logs/gateway.log`)
+- Admin UI: `pnpm admin:dev` (front :5174, BFF :8848)
+- Gateway creds already in `~/.openclaw/admin-ui.db → gateway_config` — no env vars needed
+
+Quick re-check commands:
+
+```bash
+lsof -iTCP:18789 -sTCP:LISTEN -nP     # gateway alive?
+lsof -iTCP:8848  -sTCP:LISTEN -nP     # BFF alive?
+lsof -iTCP:5174  -sTCP:LISTEN -nP     # Vite alive?
+```
+
+---
+
+## Next phase — P3c (agents + channels write paths)
+
+After committing P3a+P3b, the natural next push:
+
+1. **Plugin enable/disable toggle**
+   - BFF: `PATCH /api/plugins/:id` with `{ enabled }` → call `config.patch` with `{ plugins: { entries: { [id]: { enabled } } } }`
+   - Hook: `useUpdatePlugin` with invalidate on plugins + channels
+   - UI: add Switch to `PluginCard` (reuse the Switch primitive from P2)
+   - Verify: enable `telegram` plugin → `channels.status` should start showing a telegram channel row
+
+2. **Channel start / logout buttons**
+   - BFF: `POST /api/channels/:id/start`, `POST /api/channels/:id/logout` → `channels.start` / `channels.logout` RPCs (accountId in body)
+   - Hook: `useStartChannel`, `useLogoutChannel` with invalidate on channels
+   - UI: two buttons on `ChannelCard` account rows (conditional on state)
+
+3. **(Stretch)** Per-channel detail page `/channels/:id`:
+   - Account list with per-account start/logout/delete, config edit
+
+4. **(Later)** QR-login for web-login channels (WhatsApp/Telegram web) — needs WS tunnel, save for P3d.
+
+---
+
+## Magic phrase for next session
+
+Open a new Claude Code window in this repo and say:
+
+> **"继续 admin-ui P3c"**
+
+Memory will auto-load `admin-ui-initiative.md` + `openclaw-source-primary.md`. Both are up-to-date. Claude will: read this roadmap, check git/port state, offer to commit the pending P3a+P3b first (then continue into P3c), and prompt you to confirm before any state-changing CLI.
