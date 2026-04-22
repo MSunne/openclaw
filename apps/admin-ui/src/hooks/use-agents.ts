@@ -112,6 +112,58 @@ export type AgentUpdateResult = {
   agentId: string;
 };
 
+export type AgentCreateInput = {
+  name: string;
+  workspace: string;
+  model?: string;
+  emoji?: string;
+  avatar?: string;
+};
+
+export type AgentCreateResult = {
+  ok: true;
+  agentId: string;
+  name: string;
+  workspace: string;
+  model?: string;
+};
+
+export function useCreateAgent() {
+  const qc = useQueryClient();
+  return useMutation<AgentCreateResult, ApiError, AgentCreateInput>({
+    mutationFn: (input) => api.post<AgentCreateResult>("/agents", input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["agents", "list"] });
+    },
+  });
+}
+
+export type AgentDeleteResult = {
+  ok: true;
+  agentId: string;
+  removedBindings: number;
+};
+
+export function useDeleteAgent() {
+  const qc = useQueryClient();
+  return useMutation<
+    AgentDeleteResult,
+    ApiError,
+    { id: string; deleteFiles?: boolean }
+  >({
+    mutationFn: ({ id, deleteFiles }) =>
+      api.delete<AgentDeleteResult>(
+        `/agents/${encodeURIComponent(id)}${deleteFiles ? "?deleteFiles=1" : ""}`,
+      ),
+    onSuccess: (_data, variables) => {
+      void qc.invalidateQueries({ queryKey: ["agents", "list"] });
+      void qc.invalidateQueries({
+        queryKey: ["agents", "detail", variables.id],
+      });
+    },
+  });
+}
+
 export function useUpdateAgent(id: string | undefined) {
   const qc = useQueryClient();
   return useMutation<AgentUpdateResult, ApiError, AgentUpdateInput>({

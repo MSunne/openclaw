@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useForm } from "react-hook-form";
 import {
@@ -16,12 +16,21 @@ import {
   Save,
   Sparkles,
   Terminal,
+  Trash2,
   Workflow,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,6 +42,7 @@ import {
   useAgent,
   useAgentFile,
   useAgentFiles,
+  useDeleteAgent,
   useSaveAgentFile,
   useUpdateAgent,
   type Agent,
@@ -88,6 +98,17 @@ export function AgentDetailPage() {
             <IdentityHeader
               agent={detail.data.agent}
               isDefault={detail.data.isDefault}
+              actions={
+                <DeleteAgentButton
+                  agentId={detail.data.agent.id}
+                  displayName={
+                    detail.data.agent.identity?.name ??
+                    detail.data.agent.name ??
+                    detail.data.agent.id
+                  }
+                  isDefault={detail.data.isDefault}
+                />
+              }
             />
           )}
         </motion.div>
@@ -155,9 +176,11 @@ function IdentityHeaderSkeleton() {
 function IdentityHeader({
   agent,
   isDefault,
+  actions,
 }: {
   agent: Agent;
   isDefault: boolean;
+  actions?: React.ReactNode;
 }) {
   const emoji = agent.identity?.emoji;
   const avatarUrl = agent.identity?.avatarUrl;
@@ -203,6 +226,7 @@ function IdentityHeader({
             )}
           </div>
         </div>
+        {actions && <div className="shrink-0">{actions}</div>}
       </div>
     </Card>
   );
@@ -578,6 +602,111 @@ function ComingSoonTab({ title, hint }: { title: string; hint: string }) {
         {hint}
       </p>
     </Card>
+  );
+}
+
+function DeleteAgentButton({
+  agentId,
+  displayName,
+  isDefault,
+}: {
+  agentId: string;
+  displayName: string;
+  isDefault: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [deleteFiles, setDeleteFiles] = useState(false);
+  const navigate = useNavigate();
+  const del = useDeleteAgent();
+
+  const disabled = isDefault;
+  const confirmLabel = deleteFiles ? "彻底删除（含工作空间）" : "删除";
+
+  const onConfirm = async () => {
+    await del.mutateAsync({ id: agentId, deleteFiles });
+    setOpen(false);
+    void navigate("/agents");
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {del.reset();}
+        setOpen(next);
+      }}
+    >
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setOpen(true)}
+        disabled={disabled}
+        title={disabled ? "默认智能体不可通过 UI 删除" : "删除智能体"}
+        className="border-[color:var(--color-danger)]/40 text-[color:var(--color-danger)] hover:bg-[color:var(--color-danger)]/10"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+        删除
+      </Button>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Trash2 className="h-4 w-4 text-[color:var(--color-danger)]" />
+            删除智能体
+          </DialogTitle>
+          <DialogDescription>
+            将从 OpenClaw 配置移除{" "}
+            <span className="font-mono text-[color:var(--color-fg)]">
+              {displayName}
+            </span>
+            （ID <span className="font-mono">{agentId}</span>）。此操作不可撤销。
+          </DialogDescription>
+        </DialogHeader>
+
+        <label className="flex items-start gap-3 rounded-[var(--radius-sm)] border border-[color:var(--color-border)] bg-[color:var(--color-bg-elevated)]/40 px-4 py-3 text-sm">
+          <input
+            type="checkbox"
+            checked={deleteFiles}
+            onChange={(e) => setDeleteFiles(e.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-[color:var(--color-danger)]"
+          />
+          <span>
+            同时删除工作空间目录下的文件
+            <span className="mt-0.5 block text-xs text-[color:var(--color-fg-subtle)]">
+              不勾选只解绑/清配置，文件留在磁盘。勾选会尝试移到回收站。
+            </span>
+          </span>
+        </label>
+
+        {del.isError && (
+          <div className="mt-3 flex items-start gap-2 rounded-[var(--radius-sm)] border border-[color:var(--color-danger)]/40 bg-[color:var(--color-danger)]/10 px-3 py-2 text-sm text-[color:var(--color-danger)]">
+            <AlertCircle className="mt-0.5 h-4 w-4" />
+            <span className="font-mono text-xs">{del.error.message}</span>
+          </div>
+        )}
+
+        <DialogFooter>
+          <Button
+            variant="ghost"
+            onClick={() => setOpen(false)}
+            disabled={del.isPending}
+          >
+            取消
+          </Button>
+          <Button
+            variant="danger"
+            onClick={onConfirm}
+            disabled={del.isPending}
+          >
+            {del.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Trash2 className="h-4 w-4" />
+            )}
+            {confirmLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

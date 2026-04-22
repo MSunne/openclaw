@@ -6,6 +6,7 @@ import { OverviewPage } from "@/pages/overview";
 import { ComingSoonPage } from "@/pages/coming-soon";
 import { NotFoundPage } from "@/pages/not-found";
 import { AgentsPage } from "@/pages/agents";
+import { AgentNewPage } from "@/pages/agents/new";
 import { AgentDetailPage } from "@/pages/agents/[id]";
 import { SettingsPage } from "@/pages/settings";
 
@@ -18,6 +19,7 @@ export default function App() {
           <Route index element={<Navigate to="/overview" replace />} />
           <Route path="overview" element={<OverviewPage />} />
           <Route path="agents" element={<AgentsPage />} />
+          <Route path="agents/new" element={<AgentNewPage />} />
           <Route path="agents/:id" element={<AgentDetailPage />} />
           <Route path="skills" element={<ComingSoonPage title="Skills" subtitle="Skill 卡片化管理，支持新建 SKILL.md、启用/禁用、从 ClawHub 安装" phase="P2" />} />
           <Route path="plugins" element={<ComingSoonPage title="插件" subtitle="浏览 extensions/ 中 100+ 插件，配置启停与参数" phase="P3" />} />

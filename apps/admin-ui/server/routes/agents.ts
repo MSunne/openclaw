@@ -59,6 +59,80 @@ app.get("/", async (c) => {
   }
 });
 
+app.post("/", async (c) => {
+  let body: Record<string, unknown>;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: "请求体需要为 JSON" }, 400);
+  }
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const workspace = typeof body.workspace === "string" ? body.workspace.trim() : "";
+  if (!name) {return c.json({ error: "name 必填" }, 400);}
+  if (!workspace) {return c.json({ error: "workspace 必填" }, 400);}
+
+  const params: Record<string, unknown> = { name, workspace };
+  for (const key of ["model", "emoji", "avatar"] as const) {
+    const v = body[key];
+    if (v === undefined || v === null || v === "") {continue;}
+    if (typeof v !== "string") {
+      return c.json({ error: `${key} 必须是字符串` }, 400);
+    }
+    params[key] = v;
+  }
+
+  const client = getGatewayClient(loadGatewayConfig);
+  const status = client.getStatus();
+  if (status.status !== "connected") {
+    return c.json(
+      {
+        error: "Gateway 未连接",
+        gatewayStatus: status.status,
+        detail: status.detail,
+      },
+      503,
+    );
+  }
+  try {
+    const result = await client.request("agents.create", params);
+    return c.json(result, 201);
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : String(err) },
+      502,
+    );
+  }
+});
+
+app.delete("/:id", async (c) => {
+  const id = c.req.param("id");
+  const deleteFiles = c.req.query("deleteFiles") === "1";
+  const client = getGatewayClient(loadGatewayConfig);
+  const status = client.getStatus();
+  if (status.status !== "connected") {
+    return c.json(
+      {
+        error: "Gateway 未连接",
+        gatewayStatus: status.status,
+        detail: status.detail,
+      },
+      503,
+    );
+  }
+  try {
+    const result = await client.request("agents.delete", {
+      agentId: id,
+      deleteFiles,
+    });
+    return c.json(result);
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : String(err) },
+      502,
+    );
+  }
+});
+
 app.get("/:id", async (c) => {
   const id = c.req.param("id");
   const client = getGatewayClient(loadGatewayConfig);

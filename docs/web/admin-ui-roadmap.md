@@ -3,6 +3,16 @@
 Status snapshot, concrete deliverables, file maps, and acceptance criteria
 for continuing work on `apps/admin-ui/`.
 
+## Where we are (P1f + P1g · Done · 2026-04-22)
+
+- **Create**: `/agents/new` page with react-hook-form + zod. Fields: name (validated ID regex), workspace (auto-suggested `~/.openclaw/workspaces/<name>`), model (ModelPicker via `models.list` RPC, grouped by provider), emoji. On success → navigate to `/agents/:id`.
+- **Delete**: danger button on detail page header → Radix Dialog with optional "also delete workspace files" checkbox. `isDefault` agents are disabled (default 'main' can't be deleted via this path). On success → navigate to `/agents`.
+- New BFF routes: `POST /api/agents` → `agents.create`, `DELETE /api/agents/:id[?deleteFiles=1]` → `agents.delete`, `GET /api/models` → `models.list`.
+- New hooks: `useCreateAgent`, `useDeleteAgent`, `useModels` — all wired to TanStack Query invalidation.
+- New primitives: `Dialog` (wrapping `@radix-ui/react-dialog`), `ModelPicker`.
+- "新建" button on list page now navigates to `/agents/new`.
+- Verified end-to-end: created `scratch` agent with emoji + model via POST, round-tripped the detail, deleted with `deleteFiles=1`, list reflects all changes.
+
 ## Where we are (P1e · Done · 2026-04-22)
 
 - Identity tab becomes editable: pencil → react-hook-form fields (name / emoji / model) → save via `agents.update` / PATCH `/api/agents/:id`.

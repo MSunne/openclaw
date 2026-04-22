@@ -60,10 +60,12 @@ export function AgentsPage() {
                 className={`h-4 w-4 ${agents.isFetching ? "animate-spin" : ""}`}
               />
             </Button>
-            <Button disabled title="新建智能体 · P1 后续">
-              <Plus className="h-4 w-4" />
-              新建
-            </Button>
+            <Link to="/agents/new">
+              <Button>
+                <Plus className="h-4 w-4" />
+                新建
+              </Button>
+            </Link>
           </div>
         </motion.header>
 
