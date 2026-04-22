@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api-client";
 
 export type AgentIdentity = {
@@ -27,11 +27,92 @@ export type AgentsList = {
   agents: Agent[];
 };
 
+export type AgentDetail = {
+  agent: Agent;
+  isDefault: boolean;
+  mainKey: string;
+  scope: "per-sender" | "global";
+};
+
+export type AgentFileEntry = {
+  name: string;
+  path: string;
+  missing: boolean;
+  size?: number;
+  updatedAtMs?: number;
+  content?: string;
+};
+
+export type AgentFilesList = {
+  agentId: string;
+  workspace: string;
+  files: AgentFileEntry[];
+};
+
+export type AgentFileDetail = {
+  agentId: string;
+  workspace: string;
+  file: AgentFileEntry;
+};
+
 export function useAgents(enabled = true) {
   return useQuery<AgentsList, ApiError>({
     queryKey: ["agents", "list"],
     queryFn: () => api.get<AgentsList>("/agents"),
     retry: false,
     enabled,
+  });
+}
+
+export function useAgent(id: string | undefined, enabled = true) {
+  return useQuery<AgentDetail, ApiError>({
+    queryKey: ["agents", "detail", id],
+    queryFn: () => api.get<AgentDetail>(`/agents/${encodeURIComponent(id!)}`),
+    retry: false,
+    enabled: enabled && !!id,
+  });
+}
+
+export function useAgentFiles(id: string | undefined, enabled = true) {
+  return useQuery<AgentFilesList, ApiError>({
+    queryKey: ["agents", "files", id],
+    queryFn: () =>
+      api.get<AgentFilesList>(`/agents/${encodeURIComponent(id!)}/files`),
+    retry: false,
+    enabled: enabled && !!id,
+  });
+}
+
+export function useAgentFile(
+  id: string | undefined,
+  name: string | undefined,
+  enabled = true,
+) {
+  return useQuery<AgentFileDetail, ApiError>({
+    queryKey: ["agents", "file", id, name],
+    queryFn: () =>
+      api.get<AgentFileDetail>(
+        `/agents/${encodeURIComponent(id!)}/files/${encodeURIComponent(name!)}`,
+      ),
+    retry: false,
+    enabled: enabled && !!id && !!name,
+  });
+}
+
+export function useSaveAgentFile(
+  id: string | undefined,
+  name: string | undefined,
+) {
+  const qc = useQueryClient();
+  return useMutation<AgentFileDetail, ApiError, { content: string }>({
+    mutationFn: ({ content }) =>
+      api.put<AgentFileDetail>(
+        `/agents/${encodeURIComponent(id!)}/files/${encodeURIComponent(name!)}`,
+        { content },
+      ),
+    onSuccess: (data) => {
+      qc.setQueryData(["agents", "file", id, name], data);
+      void qc.invalidateQueries({ queryKey: ["agents", "files", id] });
+    },
   });
 }

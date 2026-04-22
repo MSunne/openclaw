@@ -3,6 +3,15 @@
 Status snapshot, concrete deliverables, file maps, and acceptance criteria
 for continuing work on `apps/admin-ui/`.
 
+## Where we are (P1d · Done · 2026-04-22)
+
+- Agent detail page at `/agents/:id` with four tabs: Identity (read-only) / Files (list + open + edit + save) / Tools (placeholder, P1 后续) / Sessions (placeholder, P2+).
+- BFF: `GET /api/agents/:id`, `GET /api/agents/:id/files`, `GET /api/agents/:id/files/:name`, `PUT /api/agents/:id/files/:name` — JWT-guarded, proxied to gateway `agents.list` / `agents.files.*`.
+- Hooks: `useAgent`, `useAgentFiles`, `useAgentFile`, `useSaveAgentFile` with TanStack Query invalidation.
+- UI primitives: headless `Tabs`/`TabsList`/`TabsTrigger`/`TabsContent`, `Textarea`.
+- `AgentCard` now links to the detail page; tsconfig lib bumped to ES2023 to use `Array.toSorted`.
+- Still open in P1: create form (`new.tsx`), update (Identity edit), delete, avatar upload, model picker, emoji picker.
+
 ## Where we are (P0 · Done · 2026-04-21)
 
 - Workspace scaffold at `apps/admin-ui/` (React 19 + Vite 8 + Tailwind v4 + Hono BFF).
