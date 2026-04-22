@@ -3,6 +3,15 @@
 Status snapshot, concrete deliverables, file maps, and acceptance criteria
 for continuing work on `apps/admin-ui/`.
 
+## Where we are (P2a + P2b · Done · 2026-04-22)
+
+- `/skills` page (replaces ComingSoon): card grid of all skills from `skills.status` (default agent), with search box, filter chips (全部/已启用/可用/禁用), total/enabled/eligible/disabled stats.
+- Per-skill card: emoji / name / description, status badges (bundled/always/eligible/blocked/missing N), missing-requirement chips (bin:op, env:FOO …), enable/disable Switch.
+- Switch primitive is headless (no new Radix dep); Switch state writes through `PATCH /api/skills/:skillKey → skills.update`. Persistence verified in `~/.openclaw/openclaw.json → skills.entries.<key>.enabled`.
+- New BFF routes: `GET /api/skills[?agentId=]` (→ `skills.status`), `PATCH /api/skills/:skillKey` (→ `skills.update`, accepts { enabled?, apiKey?, env? }).
+- New hook: `useSkills` + `useUpdateSkill` (with query invalidation).
+- Still open in P2: API key management UI (skills.update.apiKey), ClawHub search + install (`skills.search` / `skills.install`), new-SKILL.md authoring, per-agent view (agent selector).
+
 ## Where we are (P1f + P1g · Done · 2026-04-22)
 
 - **Create**: `/agents/new` page with react-hook-form + zod. Fields: name (validated ID regex), workspace (auto-suggested `~/.openclaw/workspaces/<name>`), model (ModelPicker via `models.list` RPC, grouped by provider), emoji. On success → navigate to `/agents/:id`.

@@ -10,6 +10,7 @@ import overviewRoutes from "./routes/overview.js";
 import gatewayRoutes from "./routes/gateway.js";
 import agentsRoutes from "./routes/agents.js";
 import modelsRoutes from "./routes/models.js";
+import skillsRoutes from "./routes/skills.js";
 import { initDb } from "./db/index.js";
 import { getGatewayClient } from "./gateway/client.js";
 import { loadGatewayConfig } from "./gateway/config.js";
@@ -42,6 +43,7 @@ async function main() {
   app.route("/api/gateway", gatewayRoutes);
   app.route("/api/agents", agentsRoutes);
   app.route("/api/models", modelsRoutes);
+  app.route("/api/skills", skillsRoutes);
 
   // Boot the gateway client — it will try to connect in the background if configured.
   const gatewayClient = getGatewayClient(loadGatewayConfig);
