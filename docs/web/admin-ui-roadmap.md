@@ -3,6 +3,14 @@
 Status snapshot, concrete deliverables, file maps, and acceptance criteria
 for continuing work on `apps/admin-ui/`.
 
+## Where we are (P1e · Done · 2026-04-22)
+
+- Identity tab becomes editable: pencil → react-hook-form fields (name / emoji / model) → save via `agents.update` / PATCH `/api/agents/:id`.
+- Scopes granted to BFF expanded: added `operator.admin` (required by `agents.update`).
+- Verified end-to-end on a real `scout` agent created via `openclaw agents add scout`: PATCH round-trip persists to `~/.openclaw/openclaw.json` and `agents.list` reflects the new identity.
+- Known limitation: the default implicit `main` agent isn't in `cfg.agents[]` so `agents.update` rejects it with "agent not found". This is gateway-side behavior — user must `agents.add` first to get an editable entry. Will add a friendlier UI hint in a later pass.
+- Still open in P1: create form (`new.tsx`) + model picker + emoji picker, delete with confirmation, avatar upload.
+
 ## Where we are (P1d · Done · 2026-04-22)
 
 - Agent detail page at `/agents/:id` with four tabs: Identity (read-only) / Files (list + open + edit + save) / Tools (placeholder, P1 后续) / Sessions (placeholder, P2+).

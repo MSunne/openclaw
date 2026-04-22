@@ -223,6 +223,7 @@ export class GatewayClient {
           scopes: [
             "operator.read",
             "operator.write",
+            "operator.admin",
             "operator.approvals",
             "operator.pairing",
           ],

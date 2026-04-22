@@ -1,23 +1,29 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
+import { useForm } from "react-hook-form";
 import {
   AlertCircle,
   ArrowLeft,
   Bot,
+  CheckCircle2,
   ChevronRight,
   Cpu,
   FileText,
   Folder,
   Loader2,
+  Pencil,
   Save,
   Sparkles,
   Terminal,
   Workflow,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,6 +34,7 @@ import {
   useAgentFile,
   useAgentFiles,
   useSaveAgentFile,
+  useUpdateAgent,
   type Agent,
 } from "@/hooks/use-agents";
 import type { ApiError } from "@/lib/api-client";
@@ -201,7 +208,41 @@ function IdentityHeader({
   );
 }
 
+type IdentityFormValues = {
+  name: string;
+  emoji: string;
+  model: string;
+};
+
 function IdentityTab({ agent }: { agent: Agent }) {
+  const [editing, setEditing] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const update = useUpdateAgent(agent.id);
+
+  if (editing) {
+    return (
+      <IdentityEditForm
+        agent={agent}
+        isPending={update.isPending}
+        errorMessage={update.error?.message}
+        onCancel={() => {
+          setEditing(false);
+          update.reset();
+        }}
+        onSubmit={async (values) => {
+          const input: IdentityFormValues = {
+            name: values.name.trim(),
+            emoji: values.emoji.trim(),
+            model: values.model.trim(),
+          };
+          await update.mutateAsync(input);
+          setSavedAt(Date.now());
+          setEditing(false);
+        }}
+      />
+    );
+  }
+
   const entries: { label: string; value: string | undefined; mono?: boolean }[] = [
     { label: "ID", value: agent.id, mono: true },
     { label: "显示名", value: agent.identity?.name ?? agent.name },
@@ -218,13 +259,27 @@ function IdentityTab({ agent }: { agent: Agent }) {
   ];
   return (
     <Card className="overflow-hidden">
-      <div className="border-b border-[color:var(--color-border)] p-5">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-[color:var(--color-fg-muted)]">
-          身份信息
-        </h2>
-        <p className="mt-1 text-xs text-[color:var(--color-fg-subtle)]">
-          只读。编辑将在 P1 后续迭代里接入 agents.update。
-        </p>
+      <div className="flex items-start justify-between gap-4 border-b border-[color:var(--color-border)] p-5">
+        <div>
+          <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-[color:var(--color-fg-muted)]">
+            身份信息
+          </h2>
+          <p className="mt-1 text-xs text-[color:var(--color-fg-subtle)]">
+            显示名、Emoji、主模型可直接编辑；工作空间和 Avatar 暂不在此修改。
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {savedAt && (
+            <Badge tone="success">
+              <CheckCircle2 className="h-3 w-3" />
+              已保存
+            </Badge>
+          )}
+          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+            <Pencil className="h-3.5 w-3.5" />
+            编辑
+          </Button>
+        </div>
       </div>
       <dl className="divide-y divide-[color:var(--color-border)] text-sm">
         {entries.map((e) => (
@@ -249,6 +304,108 @@ function IdentityTab({ agent }: { agent: Agent }) {
           </div>
         ))}
       </dl>
+    </Card>
+  );
+}
+
+function IdentityEditForm({
+  agent,
+  isPending,
+  errorMessage,
+  onCancel,
+  onSubmit,
+}: {
+  agent: Agent;
+  isPending: boolean;
+  errorMessage?: string;
+  onCancel: () => void;
+  onSubmit: (values: IdentityFormValues) => Promise<void> | void;
+}) {
+  const form = useForm<IdentityFormValues>({
+    defaultValues: {
+      name: agent.identity?.name ?? agent.name ?? "",
+      emoji: agent.identity?.emoji ?? "",
+      model: agent.model?.primary ?? "",
+    },
+  });
+  const submit = form.handleSubmit(onSubmit);
+  return (
+    <Card className="overflow-hidden">
+      <div className="flex items-start justify-between gap-4 border-b border-[color:var(--color-border)] p-5">
+        <div>
+          <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-[color:var(--color-fg-muted)]">
+            编辑身份
+          </h2>
+          <p className="mt-1 text-xs text-[color:var(--color-fg-subtle)]">
+            仅更新下列字段；留空会清除原值。
+          </p>
+        </div>
+      </div>
+      <form onSubmit={submit} className="space-y-5 p-5">
+        <div className="space-y-2">
+          <Label htmlFor="name">显示名</Label>
+          <Input
+            id="name"
+            placeholder="例如：主控"
+            autoComplete="off"
+            {...form.register("name")}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="emoji">Emoji</Label>
+          <Input
+            id="emoji"
+            placeholder="例如：🦞"
+            autoComplete="off"
+            maxLength={8}
+            className="w-40 text-center text-xl"
+            {...form.register("emoji")}
+          />
+          <p className="text-xs text-[color:var(--color-fg-subtle)]">
+            支持单个 Emoji 字符；完整的 picker 会在 P1 后续迭代里加进来。
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="model">主模型</Label>
+          <Input
+            id="model"
+            placeholder="例如：omnidrive/claude-opus-4-7"
+            autoComplete="off"
+            className="font-mono"
+            {...form.register("model")}
+          />
+          <p className="text-xs text-[color:var(--color-fg-subtle)]">
+            填 provider/model 字符串；可视化的 model picker 需要 models.list RPC，留给 P1f。
+          </p>
+        </div>
+
+        {errorMessage && (
+          <div className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[color:var(--color-danger)]/40 bg-[color:var(--color-danger)]/10 px-3 py-2 text-sm text-[color:var(--color-danger)]">
+            <AlertCircle className="mt-0.5 h-4 w-4" />
+            <span className="font-mono text-xs">{errorMessage}</span>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2 pt-1">
+          <Button type="submit" disabled={isPending}>
+            {isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4" />
+            )}
+            保存
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={onCancel}
+            disabled={isPending}
+          >
+            <X className="h-4 w-4" />
+            取消
+          </Button>
+        </div>
+      </form>
     </Card>
   );
 }

@@ -91,6 +91,47 @@ app.get("/:id", async (c) => {
   }
 });
 
+app.patch("/:id", async (c) => {
+  const id = c.req.param("id");
+  let body: Record<string, unknown>;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: "请求体需要为 JSON" }, 400);
+  }
+  const allowed = ["name", "workspace", "model", "emoji", "avatar"] as const;
+  const params: Record<string, unknown> = { agentId: id };
+  for (const key of allowed) {
+    const v = body[key];
+    if (v === undefined) {continue;}
+    if (v !== null && typeof v !== "string") {
+      return c.json({ error: `${key} 必须是字符串` }, 400);
+    }
+    params[key] = v ?? "";
+  }
+  const client = getGatewayClient(loadGatewayConfig);
+  const status = client.getStatus();
+  if (status.status !== "connected") {
+    return c.json(
+      {
+        error: "Gateway 未连接",
+        gatewayStatus: status.status,
+        detail: status.detail,
+      },
+      503,
+    );
+  }
+  try {
+    const result = await client.request("agents.update", params);
+    return c.json(result);
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : String(err) },
+      502,
+    );
+  }
+});
+
 app.get("/:id/files", async (c) => {
   const id = c.req.param("id");
   const client = getGatewayClient(loadGatewayConfig);

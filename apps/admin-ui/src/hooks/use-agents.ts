@@ -99,6 +99,34 @@ export function useAgentFile(
   });
 }
 
+export type AgentUpdateInput = {
+  name?: string;
+  model?: string;
+  emoji?: string;
+  avatar?: string;
+  workspace?: string;
+};
+
+export type AgentUpdateResult = {
+  ok: true;
+  agentId: string;
+};
+
+export function useUpdateAgent(id: string | undefined) {
+  const qc = useQueryClient();
+  return useMutation<AgentUpdateResult, ApiError, AgentUpdateInput>({
+    mutationFn: (input) =>
+      api.patch<AgentUpdateResult>(
+        `/agents/${encodeURIComponent(id!)}`,
+        input,
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["agents", "list"] });
+      void qc.invalidateQueries({ queryKey: ["agents", "detail", id] });
+    },
+  });
+}
+
 export function useSaveAgentFile(
   id: string | undefined,
   name: string | undefined,
