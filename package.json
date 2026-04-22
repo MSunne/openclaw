@@ -1641,6 +1641,7 @@
       "@tloncorp/tlon-skill",
       "@whiskeysockets/baileys",
       "authenticate-pam",
+      "better-sqlite3",
       "esbuild",
       "node-llama-cpp",
       "protobufjs",
