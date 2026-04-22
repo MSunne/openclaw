@@ -62,6 +62,58 @@ export type SkillUpdateResult = {
   config?: unknown;
 };
 
+export type ClawHubResult = {
+  score: number;
+  slug: string;
+  displayName: string;
+  summary?: string;
+  version?: string;
+  updatedAt?: number;
+};
+
+export type ClawHubSearchResponse = {
+  results: ClawHubResult[];
+};
+
+export function useClawHubSearch(query: string) {
+  const trimmed = query.trim();
+  return useQuery<ClawHubSearchResponse, ApiError>({
+    queryKey: ["skills", "clawhub", trimmed],
+    queryFn: () =>
+      api.get<ClawHubSearchResponse>(
+        `/skills/clawhub?q=${encodeURIComponent(trimmed)}`,
+      ),
+    retry: false,
+    enabled: trimmed.length >= 2,
+    staleTime: 30_000,
+  });
+}
+
+export type SkillInstallInput = {
+  slug: string;
+  version?: string;
+  force?: boolean;
+};
+
+export type SkillInstallResult = {
+  ok: boolean;
+  message?: string;
+  slug?: string;
+  version?: string;
+  targetDir?: string;
+};
+
+export function useInstallSkill() {
+  const qc = useQueryClient();
+  return useMutation<SkillInstallResult, ApiError, SkillInstallInput>({
+    mutationFn: (input) =>
+      api.post<SkillInstallResult>("/skills/install", input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["skills", "status"] });
+    },
+  });
+}
+
 export function useUpdateSkill() {
   const qc = useQueryClient();
   return useMutation<

@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import {
   AlertCircle,
+  Cloud,
   Plug,
   RefreshCw,
   Search,
@@ -14,6 +15,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkillCard } from "@/components/skills/skill-card";
+import { ClawHubBrowseDialog } from "@/components/skills/clawhub-browse-dialog";
 import { useGatewayStatus } from "@/hooks/use-gateway";
 import {
   useSkills,
@@ -31,6 +33,7 @@ export function SkillsPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [togglingKey, setTogglingKey] = useState<string | null>(null);
+  const [browseOpen, setBrowseOpen] = useState(false);
 
   const stats = useMemo(() => {
     const list = skills.data?.skills ?? [];
@@ -142,6 +145,14 @@ export function SkillsPage() {
                 ))}
               </div>
               <Button
+                variant="outline"
+                onClick={() => setBrowseOpen(true)}
+                title="从 ClawHub 搜索并安装技能"
+              >
+                <Cloud className="h-4 w-4" />
+                从 ClawHub 安装
+              </Button>
+              <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => skills.refetch()}
@@ -153,6 +164,11 @@ export function SkillsPage() {
                 />
               </Button>
             </div>
+
+            <ClawHubBrowseDialog
+              open={browseOpen}
+              onOpenChange={setBrowseOpen}
+            />
 
             {skills.isLoading && (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

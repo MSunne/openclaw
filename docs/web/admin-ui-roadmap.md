@@ -3,6 +3,15 @@
 Status snapshot, concrete deliverables, file maps, and acceptance criteria
 for continuing work on `apps/admin-ui/`.
 
+## Where we are (P2c + P2d · Done · 2026-04-22)
+
+- **API key management**: key icon appears on any SkillCard whose status has `primaryEnv`. Opens an `ApiKeyDialog` (Radix Dialog) with masked input + "清除" action. Calls `skills.update` with `{ apiKey }` (empty string clears). Key is never re-displayed after save.
+- **ClawHub browse + install**: toolbar button on Skills page → `ClawHubBrowseDialog` with debounced search (≥2 chars) wired to `skills.search`. Each result row shows displayName / slug / version / summary + "安装" button that calls `skills.install` (clawhub variant). On success → skill list invalidates so the new skill appears in the card grid.
+- New BFF routes: `GET /api/skills/clawhub?q=...&limit=...` (→ `skills.search`), `POST /api/skills/install` (→ `skills.install` clawhub variant, 120s timeout).
+- New hooks: `useClawHubSearch` (cached useQuery, 30s staleTime), `useInstallSkill` mutation (invalidates skills list).
+- Verified end-to-end: ClawHub search `q=auth` returns `browser-auth`, `max-auth`, etc. PATCH apiKey writes to config + clear removes it. Install RPC wired but left uncalled against live instance (side-effectful).
+- P2 done list: browse ✅, toggle ✅, API key ✅, ClawHub search + install ✅. Remaining polish: new local SKILL.md authoring (needs FS write + gray-matter), per-agent view switcher.
+
 ## Where we are (P2a + P2b · Done · 2026-04-22)
 
 - `/skills` page (replaces ComingSoon): card grid of all skills from `skills.status` (default agent), with search box, filter chips (全部/已启用/可用/禁用), total/enabled/eligible/disabled stats.

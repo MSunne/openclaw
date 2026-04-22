@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { AlertTriangle, PackageCheck, Shield, Terminal } from "lucide-react";
+import { AlertTriangle, KeyRound, PackageCheck, Shield, Terminal } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { ApiKeyDialog } from "@/components/skills/api-key-dialog";
 import type { SkillStatus } from "@/hooks/use-skills";
 
 type SkillCardProps = {
@@ -26,6 +28,8 @@ function joinMissing(skill: SkillStatus): string[] {
 export function SkillCard({ skill, index = 0, onToggle, isToggling }: SkillCardProps) {
   const missing = joinMissing(skill);
   const enabled = !skill.disabled;
+  const [keyOpen, setKeyOpen] = useState(false);
+  const hasKeyAffordance = Boolean(skill.primaryEnv);
 
   return (
     <motion.div
@@ -50,13 +54,36 @@ export function SkillCard({ skill, index = 0, onToggle, isToggling }: SkillCardP
               {skill.skillKey}
             </div>
           </div>
-          <Switch
-            checked={enabled}
-            onCheckedChange={onToggle}
-            disabled={isToggling || skill.blockedByAllowlist}
-            aria-label={enabled ? "禁用技能" : "启用技能"}
-          />
+          <div className="flex shrink-0 items-center gap-1">
+            {hasKeyAffordance && (
+              <button
+                type="button"
+                onClick={() => setKeyOpen(true)}
+                title={`设置 API Key（${skill.primaryEnv}）`}
+                className="rounded-[var(--radius-sm)] p-1.5 text-[color:var(--color-fg-muted)] transition-colors hover:bg-white/[0.06] hover:text-[color:var(--color-fg)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-brand)]/60"
+                aria-label="设置 API Key"
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <Switch
+              checked={enabled}
+              onCheckedChange={onToggle}
+              disabled={isToggling || skill.blockedByAllowlist}
+              aria-label={enabled ? "禁用技能" : "启用技能"}
+            />
+          </div>
         </div>
+
+        {hasKeyAffordance && (
+          <ApiKeyDialog
+            open={keyOpen}
+            onOpenChange={setKeyOpen}
+            skillKey={skill.skillKey}
+            skillName={skill.name}
+            primaryEnv={skill.primaryEnv}
+          />
+        )}
 
         {skill.description && (
           <p className="mt-3 line-clamp-3 text-xs text-[color:var(--color-fg-muted)]">
