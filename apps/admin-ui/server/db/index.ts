@@ -6,7 +6,7 @@ import fs from "node:fs";
 let db: Database.Database | null = null;
 
 export function getDb(): Database.Database {
-  if (db) return db;
+  if (db) {return db;}
   const home = process.env.OPENCLAW_HOME ?? path.join(os.homedir(), ".openclaw");
   fs.mkdirSync(home, { recursive: true });
   const dbPath = path.join(home, "admin-ui.db");
@@ -46,5 +46,11 @@ export async function initDb(): Promise<void> {
       FOREIGN KEY (workflow_id) REFERENCES workflows(id) ON DELETE CASCADE
     );
     CREATE INDEX IF NOT EXISTS idx_workflow_runs_wf ON workflow_runs(workflow_id, started_at DESC);
+    CREATE TABLE IF NOT EXISTS gateway_config (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      url TEXT NOT NULL,
+      token TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
   `);
 }

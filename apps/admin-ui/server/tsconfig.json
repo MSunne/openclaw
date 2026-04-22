@@ -15,7 +15,6 @@
     "outDir": "../dist-server",
     "rootDir": ".",
     "types": ["node"],
-    "baseUrl": ".",
     "allowImportingTsExtensions": false,
     "declaration": false,
     "sourceMap": true

@@ -7,7 +7,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import authRoutes from "./routes/auth.js";
 import overviewRoutes from "./routes/overview.js";
+import gatewayRoutes from "./routes/gateway.js";
+import agentsRoutes from "./routes/agents.js";
 import { initDb } from "./db/index.js";
+import { getGatewayClient } from "./gateway/client.js";
+import { loadGatewayConfig } from "./gateway/config.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.ADMIN_UI_PORT ?? 8848);
@@ -34,6 +38,14 @@ async function main() {
 
   app.route("/api/auth", authRoutes);
   app.route("/api/overview", overviewRoutes);
+  app.route("/api/gateway", gatewayRoutes);
+  app.route("/api/agents", agentsRoutes);
+
+  // Boot the gateway client — it will try to connect in the background if configured.
+  const gatewayClient = getGatewayClient(loadGatewayConfig);
+  if (loadGatewayConfig()) {
+    gatewayClient.start();
+  }
 
   if (process.env.NODE_ENV === "production") {
     const dist = path.resolve(__dirname, "../dist");
